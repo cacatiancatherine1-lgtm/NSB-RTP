@@ -1,0 +1,40 @@
+
+name: Build NSB-RTP
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Extract source ZIP
+        run: |
+          mkdir extracted
+          ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
+          unzip -q "$ZIP_FILE" -d extracted
+
+      - name: Build plugin
+        run: |
+          POM=$(find extracted -name pom.xml | head -n 1)
+          mvn -B -f "$POM" clean package
+
+      - name: Upload plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: NSB-RTP-1.0.5
+          path: extracted/**/target/*.jar
